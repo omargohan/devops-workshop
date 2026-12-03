@@ -4,12 +4,31 @@ on:
     workflows: [ci]
     types: [completed]
 
+permissions:
+  contents: read
+
 jobs:
   deploy:
     # run only when ci succeeded for a push to main, never on PR runs
     if: ${{ github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
+      - name: checkout the commit that passed CI
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+
+      - name: copy deployment files to the VM
+        uses: appleboy/scp-action@v1
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          source: "deploy/docker-compose.prod.yml,deploy/traefik/traefik.yml"
+          target: "workshop/"
+          strip_components: 1
+
       - name: deploy to the workshop VM
         uses: appleboy/ssh-action@v1.2.5
         with:
@@ -17,8 +36,13 @@ jobs:
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
+            set -eu
             cd ~/workshop
-            set -e
+            test -f .env || {
+              echo "Missing ~/workshop/.env: configure DOMAIN first"
+              exit 1
+            }
+            docker compose -f docker-compose.prod.yml config --quiet
             docker compose -f docker-compose.prod.yml pull
             docker compose -f docker-compose.prod.yml up -d
             echo "deployed images:"
