@@ -53,6 +53,7 @@ Check docs/requirements.md the night before.
     git revert --no-edit HEAD && git push
     gh run watch    # green: test, build, trivy scan, push to ghcr.io
     # a green run on main also starts deploy.yml
+    # ci keeps only the newest image version in ghcr.io; older ones are deleted
 
 ## 5. Deploy: Ubuntu + Traefik (1:15)
 

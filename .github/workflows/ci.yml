@@ -58,3 +58,11 @@ jobs:
           docker push ${{ env.IMAGE }}:${{ github.sha }}
           docker tag ${{ env.IMAGE }}:${{ github.sha }} ${{ env.IMAGE }}:latest
           docker push ${{ env.IMAGE }}:latest
+
+      - name: delete old image versions
+        if: github.event_name == 'push'
+        uses: actions/delete-package-versions@v5
+        with:
+          package-name: workshop-app
+          package-type: container
+          min-versions-to-keep: 1
