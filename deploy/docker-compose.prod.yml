@@ -1,0 +1,38 @@
+# production: on the Ubuntu VM, in ~/workshop
+# traefik terminates TLS and routes; only traefik has published ports
+services:
+  traefik:
+    image: traefik:v3.8
+    command: --configFile=/etc/traefik/traefik.yml
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./traefik:/etc/traefik:ro
+      - traefik-data:/letsencrypt
+    networks:
+      - proxy
+    restart: unless-stopped
+
+  app:
+    image: ghcr.io/omargohan/workshop-app:latest
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.app.rule=Host(`${DOMAIN:?set DOMAIN in .env}`)
+      - traefik.http.routers.app.entrypoints=websecure
+      - traefik.http.routers.app.tls.certresolver=le
+      - traefik.http.services.app.loadbalancer.server.port=3000
+    volumes:
+      - poll-data:/app/data
+    networks:
+      - proxy
+    restart: unless-stopped
+
+networks:
+  proxy:
+    name: workshop-proxy
+
+volumes:
+  traefik-data:
+  poll-data:

@@ -1,0 +1,214 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "DevOps Workshop: Deployed System Topology",
+    "subtitle": "Food poll: GitHub SaaS delivery, Ubuntu VM runtime, persistent JSON votes",
+    "quality_profile": "showcase",
+    "output": "docs/architecture-topology.html"
+  },
+  "components": [
+    {
+      "id": "browser",
+      "type": "external",
+      "label": "Attendee Browser",
+      "sublabel": "workshop participants",
+      "pos": [
+        40,
+        240
+      ],
+      "size": [
+        130,
+        60
+      ]
+    },
+    {
+      "id": "traefik",
+      "type": "security",
+      "label": "Traefik",
+      "sublabel": "TLS :443 / redirect :80",
+      "pos": [
+        440,
+        240
+      ],
+      "size": [
+        136,
+        60
+      ],
+      "tag": "TLS termination"
+    },
+    {
+      "id": "app",
+      "type": "backend",
+      "label": "App Container",
+      "sublabel": "Express :3000: Vue + API",
+      "pos": [
+        760,
+        240
+      ],
+      "size": [
+        184,
+        60
+      ]
+    },
+    {
+      "id": "ghcr",
+      "type": "cloud",
+      "label": "GHCR",
+      "sublabel": "ghcr.io image registry",
+      "pos": [
+        240,
+        530
+      ],
+      "size": [
+        130,
+        60
+      ],
+      "tag": "SaaS"
+    },
+    {
+      "id": "repo",
+      "type": "external",
+      "label": "GitHub Repo",
+      "sublabel": "source of truth",
+      "pos": [
+        40,
+        530
+      ],
+      "size": [
+        130,
+        60
+      ],
+      "tag": "SaaS"
+    },
+    {
+      "id": "actions",
+      "type": "messagebus",
+      "label": "GitHub Actions",
+      "sublabel": "GitHub-hosted runner",
+      "pos": [
+        430,
+        530
+      ],
+      "size": [
+        136,
+        60
+      ],
+      "tag": "SaaS"
+    },
+    {
+      "id": "poll-data",
+      "type": "backend",
+      "label": "poll-data volume",
+      "sublabel": "/app/data/votes.json",
+      "pos": [
+        775,
+        380
+      ],
+      "size": [
+        154,
+        60
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Ubuntu VM (Docker host)",
+      "wraps": [
+        "traefik",
+        "app",
+        "poll-data"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "GitHub SaaS (outside the VM)",
+      "wraps": [
+        "repo",
+        "actions",
+        "ghcr"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "Public ingress :80/:443",
+      "wraps": [
+        "traefik"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "traefik-app",
+      "from": "traefik",
+      "to": "app",
+      "label": "all HTTP paths",
+      "variant": "emphasis"
+    },
+    {
+      "id": "actions-build",
+      "from": "repo",
+      "to": "actions",
+      "label": "on push",
+      "variant": "dashed"
+    },
+    {
+      "id": "actions-ghcr",
+      "from": "actions",
+      "to": "ghcr",
+      "label": "push image",
+      "variant": "dashed"
+    },
+    {
+      "id": "ghcr-app",
+      "from": "ghcr",
+      "to": "app",
+      "label": "pull image",
+      "variant": "dashed"
+    },
+    {
+      "id": "browser-traefik",
+      "from": "browser",
+      "to": "traefik",
+      "label": "HTTPS :443",
+      "variant": "emphasis"
+    },
+    {
+      "id": "app-data",
+      "from": "app",
+      "to": "poll-data",
+      "label": "atomic JSON",
+      "variant": "emphasis"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Browser + ingress",
+      "items": [
+        "DNS resolves the VM address before HTTP; it is not a request hop",
+        "Browser -> Traefik TLS -> Express: Vue static at /, JSON API under /api/",
+        "POST /api/votes; GET /api/results polling every 2s (no websocket)"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Persistent poll runtime",
+      "items": [
+        "Only Traefik publishes ports; the app on :3000 is private, no database",
+        "Single Express writer saves each vote: fsynced temporary JSON, atomic rename",
+        "Named poll-data mounted at /app/data survives container recreation"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "SaaS delivery + verification",
+      "items": [
+        "GitHub-hosted runner builds/pushes the GHCR image and deploys over SSH to the VM host",
+        "Runtime VM pulls the image; read version from GET /api/health, not the UI",
+        "Read-only GET /api/results verifies results; compare totals across redeploy"
+      ]
+    }
+  ]
+}

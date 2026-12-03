@@ -1,0 +1,259 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "How the Tunisian Food Poll Works",
+    "output": "docs/architecture-app.html",
+    "quality_profile": "showcase",
+    "locale": "en",
+    "repository": {
+      "url": "https://github.com/omargohan/devops-workshop.git",
+      "revision": "280bb0cee31e6f01b6892bc9016281ed8b611cdb"
+    }
+  },
+  "components": [
+    {
+      "id": "voter",
+      "type": "external",
+      "label": "Audience",
+      "sublabel": "phone or laptop",
+      "pos": [
+        40,
+        220
+      ],
+      "size": [
+        140,
+        70
+      ],
+      "sources": [
+        {
+          "path": "app/src/App.vue",
+          "line": 76,
+          "end_line": 81
+        }
+      ]
+    },
+    {
+      "id": "spa",
+      "type": "frontend",
+      "label": "Vue SPA",
+      "sublabel": "runs in the browser",
+      "pos": [
+        290,
+        220
+      ],
+      "size": [
+        160,
+        70
+      ],
+      "sources": [
+        {
+          "path": "app/src/App.vue",
+          "line": 22,
+          "end_line": 30
+        },
+        {
+          "path": "app/src/App.vue",
+          "line": 38,
+          "end_line": 58
+        },
+        {
+          "path": "app/src/App.vue",
+          "line": 60,
+          "end_line": 60
+        }
+      ]
+    },
+    {
+      "id": "traefik",
+      "type": "security",
+      "label": "Traefik",
+      "sublabel": "HTTPS, production",
+      "pos": [
+        580,
+        220
+      ],
+      "size": [
+        150,
+        70
+      ],
+      "sources": [
+        {
+          "path": "deploy/docker-compose.prod.yml",
+          "line": 4,
+          "end_line": 16
+        },
+        {
+          "path": "deploy/docker-compose.prod.yml",
+          "line": 20,
+          "end_line": 25
+        }
+      ]
+    },
+    {
+      "id": "express",
+      "type": "backend",
+      "label": "Express app",
+      "sublabel": "Node 22, port 3000",
+      "pos": [
+        870,
+        220
+      ],
+      "size": [
+        170,
+        70
+      ],
+      "sources": [
+        {
+          "path": "api/index.js",
+          "line": 34,
+          "end_line": 45
+        },
+        {
+          "path": "api/index.js",
+          "line": 48,
+          "end_line": 55
+        },
+        {
+          "path": "api/index.js",
+          "line": 63,
+          "end_line": 67
+        }
+      ]
+    },
+    {
+      "id": "static",
+      "type": "cloud",
+      "label": "Static files",
+      "sublabel": "Vue build and photos",
+      "pos": [
+        870,
+        50
+      ],
+      "size": [
+        170,
+        70
+      ],
+      "sources": [
+        {
+          "path": "Dockerfile",
+          "line": 25,
+          "end_line": 26
+        },
+        {
+          "path": "api/index.js",
+          "line": 64,
+          "end_line": 67
+        }
+      ]
+    },
+    {
+      "id": "votes",
+      "type": "database",
+      "label": "votes.json",
+      "sublabel": "poll-data volume",
+      "pos": [
+        870,
+        400
+      ],
+      "size": [
+        170,
+        70
+      ],
+      "sources": [
+        {
+          "path": "api/index.js",
+          "line": 23,
+          "end_line": 32
+        },
+        {
+          "path": "api/index.js",
+          "line": 52,
+          "end_line": 53
+        },
+        {
+          "path": "deploy/docker-compose.prod.yml",
+          "line": 26,
+          "end_line": 27
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "app container",
+      "wraps": [
+        "static",
+        "express"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "use",
+      "from": "voter",
+      "to": "spa",
+      "label": "vote",
+      "variant": "emphasis"
+    },
+    {
+      "id": "https",
+      "from": "spa",
+      "to": "traefik",
+      "label": "page + /api",
+      "variant": "emphasis"
+    },
+    {
+      "id": "proxy",
+      "from": "traefik",
+      "to": "express",
+      "label": "HTTP :3000",
+      "variant": "emphasis"
+    },
+    {
+      "id": "serve",
+      "from": "express",
+      "to": "static",
+      "label": "serves"
+    },
+    {
+      "id": "store",
+      "from": "express",
+      "to": "votes",
+      "label": "load, atomic save"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "API calls",
+      "items": [
+        "GET /api/dishes once on load",
+        "GET /api/results every 2 s",
+        "POST /api/votes with one dish",
+        "GET /api/health for checks"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Votes",
+      "items": [
+        "Counts are held in memory",
+        "Loaded from votes.json at startup",
+        "Each vote: temp file, then rename",
+        "One app process per file"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Local vs production",
+      "items": [
+        "Local: no Traefik",
+        "Browser uses localhost:8080",
+        "Production: Traefik ends TLS",
+        "Same app image in both"
+      ]
+    }
+  ]
+}

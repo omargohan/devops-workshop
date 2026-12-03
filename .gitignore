@@ -1,0 +1,17 @@
+node_modules/
+api/node_modules/
+app/node_modules/
+dist/
+.env
+acme.json
+.venv/
+__pycache__/
+
+# Local poll state (never commit audience votes)
+api/data/
+data/
+
+# Diagram delivery receipts and working folders contain local paths
+docs/*.delivery.json
+.archify/
+.~lock.*

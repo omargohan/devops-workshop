@@ -1,0 +1,12 @@
+# local development: plain port mapping, no traefik
+services:
+  app:
+    build: .
+    image: workshop-app:dev
+    ports:
+      - "8080:3000"
+    volumes:
+      - poll-data:/app/data
+
+volumes:
+  poll-data:

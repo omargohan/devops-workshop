@@ -1,0 +1,308 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "DevOps Workshop: Deploy Pipeline",
+    "subtitle": "Food poll delivery: SaaS runner builds; runtime VM pulls; votes survive redeploy",
+    "output": "docs/architecture-workflow.html",
+    "animation": "trace",
+    "quality_profile": "showcase",
+    "locale": "en"
+  },
+  "lanes": [
+    {
+      "id": "dev",
+      "label": "Developer"
+    },
+    {
+      "id": "github",
+      "label": "GitHub SaaS (hosted runner + GHCR)"
+    },
+    {
+      "id": "vm",
+      "label": "Ubuntu VM (Traefik, containers)"
+    },
+    {
+      "id": "verify",
+      "label": "Verification",
+      "variant": "exception"
+    }
+  ],
+  "groups": [
+    {
+      "id": "pr_gate",
+      "label": "Approval gate",
+      "lane": "github",
+      "fromCol": 2,
+      "toCol": 2,
+      "variant": "emphasis"
+    },
+    {
+      "id": "blocking",
+      "label": "Blocking CI checks",
+      "lane": "github",
+      "fromCol": 3,
+      "toCol": 4,
+      "variant": "security"
+    },
+    {
+      "id": "stack",
+      "label": "docker compose stack",
+      "lane": "vm",
+      "fromCol": 5,
+      "toCol": 5
+    },
+    {
+      "id": "rollback_path",
+      "label": "Rollback path",
+      "lane": "verify",
+      "fromCol": 5,
+      "toCol": 5,
+      "variant": "dashed"
+    }
+  ],
+  "mainPath": [
+    "commit",
+    "pr",
+    "merge",
+    "ci",
+    "test",
+    "scan",
+    "ghcr",
+    "deploy",
+    "traefik",
+    "smoke"
+  ],
+  "nodes": [
+    {
+      "id": "commit",
+      "lane": "dev",
+      "col": 0,
+      "type": "frontend",
+      "label": "Commit on feature branch",
+      "sublabel": "dev laptop"
+    },
+    {
+      "id": "pr",
+      "lane": "dev",
+      "col": 1,
+      "type": "frontend",
+      "label": "Push + open PR",
+      "sublabel": "git push"
+    },
+    {
+      "id": "merge",
+      "lane": "github",
+      "col": 2,
+      "type": "security",
+      "label": "Review + merge",
+      "sublabel": "approval gate",
+      "tag": "human gate"
+    },
+    {
+      "id": "ci",
+      "lane": "github",
+      "col": 3,
+      "type": "backend",
+      "label": "CI start",
+      "sublabel": "GitHub-hosted SaaS runner"
+    },
+    {
+      "id": "test",
+      "lane": "github",
+      "col": 4,
+      "type": "backend",
+      "label": "Run tests",
+      "sublabel": "must pass",
+      "tag": "blocking",
+      "yOffset": -70
+    },
+    {
+      "id": "scan",
+      "lane": "github",
+      "col": 4,
+      "type": "security",
+      "label": "Docker build + Trivy",
+      "sublabel": "CVE scan",
+      "tag": "blocking",
+      "yOffset": 70
+    },
+    {
+      "id": "ghcr",
+      "lane": "github",
+      "col": 5,
+      "type": "cloud",
+      "label": "Push image",
+      "sublabel": "ghcr.io :tag"
+    },
+    {
+      "id": "deploy",
+      "lane": "vm",
+      "col": 5,
+      "type": "cloud",
+      "label": "SSH deploy",
+      "sublabel": "pull + up -d; keep volume",
+      "yOffset": -120
+    },
+    {
+      "id": "traefik",
+      "lane": "vm",
+      "col": 5,
+      "type": "cloud",
+      "label": "Traefik",
+      "sublabel": "TLS -> Express :3000",
+      "tag": "edge",
+      "yOffset": -20
+    },
+    {
+      "id": "smoke",
+      "lane": "verify",
+      "col": 5,
+      "type": "external",
+      "label": "Smoke test",
+      "sublabel": "health + read-only results"
+    },
+    {
+      "id": "rollback",
+      "lane": "verify",
+      "col": 5,
+      "type": "messagebus",
+      "label": "Rollback",
+      "sublabel": "redeploy previous :tag",
+      "yOffset": 90
+    },
+    {
+      "id": "fix",
+      "lane": "dev",
+      "col": 4,
+      "type": "security",
+      "label": "Fix locally",
+      "sublabel": "new commit"
+    }
+  ],
+  "edges": [
+    {
+      "from": "commit",
+      "to": "pr"
+    },
+    {
+      "from": "pr",
+      "to": "merge",
+      "label": "open PR",
+      "variant": "emphasis"
+    },
+    {
+      "from": "merge",
+      "to": "ci"
+    },
+    {
+      "from": "ci",
+      "to": "test",
+      "label": "npm ci"
+    },
+    {
+      "from": "ci",
+      "to": "scan",
+      "label": "npm ci"
+    },
+    {
+      "from": "test",
+      "to": "scan",
+      "label": "tests green"
+    },
+    {
+      "from": "test",
+      "to": "fix",
+      "label": "fail",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "scan",
+      "to": "fix",
+      "label": "CVEs",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "scan",
+      "to": "ghcr",
+      "label": "clean",
+      "variant": "emphasis"
+    },
+    {
+      "from": "ghcr",
+      "to": "deploy",
+      "label": "pull image",
+      "variant": "emphasis"
+    },
+    {
+      "from": "deploy",
+      "to": "traefik"
+    },
+    {
+      "from": "traefik",
+      "to": "smoke",
+      "label": "HTTPS",
+      "variant": "emphasis"
+    },
+    {
+      "from": "smoke",
+      "to": "rollback",
+      "label": "fail",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "rollback",
+      "to": "deploy",
+      "label": "previous :tag",
+      "variant": "dashed",
+      "role": "return"
+    },
+    {
+      "from": "smoke",
+      "to": "deploy",
+      "label": "pass: live",
+      "variant": "dashed",
+      "role": "return"
+    },
+    {
+      "from": "fix",
+      "to": "pr",
+      "label": "re-push",
+      "variant": "dashed",
+      "role": "return"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "One Happy Path",
+      "items": [
+        "Reviewed PR is the workshop path; deploy workflow requires successful main CI",
+        "Tests and the Trivy scan are blocking: no pass, no image",
+        "The VM pulls a published ghcr.io image, it never builds itself"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Stop Conditions",
+      "items": [
+        "A red test suite or a Trivy finding stops the pipeline before GHCR",
+        "CI failures send the developer back to a local fix and a new commit",
+        "No image, no deploy"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Serve + verify (manual smoke)",
+      "items": [
+        "SSH deploy: compose pull + up -d; named poll-data stays mounted at /app/data",
+        "Manual smoke: GET /api/health (version), GET /api/results (read-only, no test vote)",
+        "Compare results before/after redeploy; counts survive container recreation",
+        "Browser: Vue /; POST votes, GET results every 2s, all served by Express"
+      ]
+    }
+  ]
+}
