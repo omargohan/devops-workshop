@@ -64,7 +64,7 @@ onMounted(() => { loadDishes(); poll(); });
   <main>
     <header>
       <p class="eyebrow">A taste of Tunisia</p>
-      <h1>What's your favorite dish?</h1>
+      <h1>What's the best dish in Tunisia?</h1>
       <p>Pick a favourite, watch the table turn, and come back for seconds.</p>
       <p class="note">A friendly, informal poll. Repeat voting is deliberately allowed. No accounts or identity tracking.</p>
     </header>
